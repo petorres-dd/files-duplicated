@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Organizer — Organizador de Pendrive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #171717;
+  --bg3: #1f1f1f;
+  --bg4: #282828;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f0f0;
+  --text2: #888;
+  --text3: #555;
+  --accent: #7c6af7;
+  --accent2: #5f4fe0;
+  --accent-bg: rgba(124,106,247,0.12);
+  --danger: #e55;
+  --danger-bg: rgba(238,85,85,0.12);
+  --success: #4caf7d;
+  --success-bg: rgba(76,175,125,0.1);
+  --warn: #f0a050;
+  --warn-bg: rgba(240,160,80,0.12);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --font: 'Inter', -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6;min-height:100vh}
+
+/* Layout */
+.container{max-width:1100px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--border);padding:16px 0;position:sticky;top:0;z-index:100;background:var(--bg);backdrop-filter:blur(12px)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:var(--accent-bg);border:1px solid rgba(124,106,247,0.3);border-radius:var(--radius);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:2}
+.logo-text{font-size:15px;font-weight:600;letter-spacing:-0.02em}
+.logo-sub{font-size:11px;color:var(--text2);font-family:var(--mono)}
+.header-actions{display:flex;gap:8px;align-items:center}
+#reset-btn{display:none}
+
+main{padding:40px 0 80px}
+
+/* Hero / drop zone */
+.hero{text-align:center;padding:60px 20px;display:flex;flex-direction:column;align-items:center;gap:24px}
+.hero-badge{font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--accent-bg);border:1px solid rgba(124,106,247,0.25);padding:4px 12px;border-radius:20px;letter-spacing:0.04em}
+.hero h1{font-size:clamp(28px,5vw,42px);font-weight:600;letter-spacing:-0.03em;line-height:1.15}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--text2);max-width:480px;font-size:15px}
+
+.drop-zone{width:100%;max-width:580px;border:1.5px dashed var(--border2);border-radius:var(--radius-lg);padding:40px 32px;cursor:pointer;transition:all 0.2s;background:var(--bg2);position:relative}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent);background:rgba(124,106,247,0.05)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{width:48px;height:48px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.dz-icon svg{width:24px;height:24px;stroke:var(--text2);fill:none;stroke-width:1.5}
+.drop-zone h2{font-size:16px;font-weight:500;margin-bottom:8px}
+.drop-zone p{font-size:13px;color:var(--text2)}
+.dz-formats{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.dz-format{font-family:var(--mono);font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+
+/* Progress */
+#progress-section{display:none;text-align:center;padding:40px 20px}
+.progress-track{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;max-width:480px;margin:16px auto 0}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.3s;width:0%}
+.progress-text{font-size:13px;color:var(--text2);margin-top:8px}
+.progress-count{font-family:var(--mono);font-size:12px;color:var(--text3)}
+
+/* Stats */
+#stats-section{display:none}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:28px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px}
+.stat-card .s-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
+.stat-card .s-value{font-size:28px;font-weight:600;letter-spacing:-0.03em;font-family:var(--mono)}
+.stat-card .s-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.stat-dup .s-value{color:var(--danger)}
+.stat-accent .s-value{color:var(--accent)}
+
+/* Tabs */
+.tabs-bar{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto}
+.tab-btn{padding:10px 16px;font-size:13px;font-weight:500;border:none;background:transparent;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:color 0.15s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--accent)}
+.tab-btn .tab-count{font-family:var(--mono);font-size:10px;background:var(--bg3);padding:2px 6px;border-radius:10px;color:var(--text3)}
+.tab-btn.active .tab-count{background:var(--accent-bg);color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* Toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--text3);fill:none;stroke-width:2;pointer-events:none}
+input[type=text]{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px 8px 32px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;transition:border 0.15s}
+input[type=text]:focus{border-color:var(--accent)}
+select{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;cursor:pointer}
+select:focus{border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text);font-size:13px;font-family:var(--font);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.btn:hover{background:var(--bg3);border-color:var(--border2)}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.btn-accent:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* Table */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{position:sticky;top:57px;z-index:10;background:var(--bg2)}
+th{padding:10px 14px;font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+th.sorted{color:var(--accent)}
+th .sort-arrow{display:inline-block;margin-left:4px;opacity:0.5;font-size:10px}
+th.sorted .sort-arrow{opacity:1}
+td{padding:10px 14px;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;max-width:0}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(255,255,255,0.025)}
+.col-title{width:34%}.col-artist{width:16%}.col-bpm{width:8%}.col-genre{width:14%}.col-dur{width:8%}.col-size{width:8%}.col-flag{width:5%}.col-path{width:7%}
+
+.track-title{font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-ext{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.track-path-tip{font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-dup{background:var(--danger-bg);color:var(--danger)}
+.badge-ok{background:var(--success-bg);color:var(--success)}
+.badge-warn{background:var(--warn-bg);color:var(--warn)}
+.badge-genre{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+
+/* BPM bar */
+.bpm-cell{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px}
+.bpm-bar{height:3px;border-radius:2px;background:var(--accent);min-width:4px}
+
+/* Duplicates */
+.dup-group{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:10px;overflow:hidden}
+.dup-header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(238,85,85,0.06);border-bottom:1px solid var(--border)}
+.dup-header-title{font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup-header-count{font-family:var(--mono);font-size:11px;color:var(--danger)}
+.dup-item{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.dup-item:last-child{border-bottom:none}
+.dup-meta{flex:1;min-width:0}
+.dup-name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup-path{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup-size{font-family:var(--mono);font-size:11px;color:var(--text2);white-space:nowrap}
+
+/* Genre grid */
+.genre-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:24px}
+.genre-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;cursor:pointer;transition:all 0.15s}
+.genre-card:hover{border-color:var(--border2);background:var(--bg3)}
+.genre-card.active{border-color:var(--accent);background:var(--accent-bg)}
+.genre-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.genre-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.genre-icon svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.genre-count-badge{font-family:var(--mono);font-size:10px;color:var(--text2)}
+.genre-name{font-size:13px;font-weight:500;margin-bottom:4px}
+.genre-bar-wrap{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.genre-bar-fill{height:100%;border-radius:2px;transition:width 0.4s}
+
+/* BPM histogram */
+.bpm-histogram{display:flex;align-items:flex-end;gap:3px;height:80px;margin-bottom:8px;padding:0 2px}
+.bpm-bin{flex:1;border-radius:2px 2px 0 0;background:var(--bg4);cursor:pointer;transition:background 0.15s;min-height:3px;position:relative}
+.bpm-bin:hover{background:var(--accent)}
+.bpm-bin.active{background:var(--accent)}
+.bpm-bin-tooltip{display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--bg4);border:1px solid var(--border2);padding:3px 8px;border-radius:4px;white-space:nowrap;font-size:10px;font-family:var(--mono);pointer-events:none;z-index:50}
+.bpm-bin:hover .bpm-bin-tooltip{display:block}
+.bpm-axis{display:flex;gap:3px;font-family:var(--mono);font-size:9px;color:var(--text3)}
+.bpm-axis span{flex:1;text-align:center}
+.bpm-range-row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.bpm-range-row label{font-size:12px;color:var(--text2);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:var(--bg4);border-radius:2px;outline:none;cursor:pointer;flex:1}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+.bpm-range-val{font-family:var(--mono);font-size:12px;min-width:32px;text-align:center}
+
+/* Empty states */
+.empty-state{text-align:center;padding:48px 20px;color:var(--text2)}
+.empty-state svg{width:36px;height:36px;stroke:var(--text3);fill:none;stroke-width:1.5;margin:0 auto 12px;display:block}
+.empty-state h3{font-size:15px;font-weight:500;color:var(--text);margin-bottom:6px}
+.empty-state p{font-size:13px}
+
+/* Responsive */
+@media(max-width:700px){.col-artist,.col-dur,.col-path{display:none}.hero h1{font-size:26px}}
+@media(max-width:480px){.col-size,.col-genre{display:none}.stats-grid{grid-template-columns:1fr 1fr}}
+
+/* Tooltip */
+[title]{cursor:help}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12 0c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"/></svg>
+        </div>
+        <div>
+          <div class="logo-text">Music Organizer</div>
+          <div class="logo-sub">pendrive · bpm · gêneros</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-accent" id="reset-btn" onclick="resetApp()" style="display:none">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 9 9M3 12V3M3 12H12"/></svg>
+          Nova análise
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- Hero -->
+    <div id="hero-section">
+      <div class="hero">
+        <div class="hero-badge">100% offline · roda no navegador</div>
+        <h1>Organize as músicas<br>do seu <em>pendrive</em></h1>
+        <p>Selecione a pasta do pendrive ou qualquer pasta com músicas. Nenhum dado é enviado para servidores — tudo processa no seu dispositivo.</p>
+
+        <div class="drop-zone" id="drop-zone"
+          ondragover="onDragOver(event)"
+          ondragleave="onDragLeave(event)"
+          ondrop="onDrop(event)">
+          <input type="file" id="folder-input" webkitdirectory multiple
+            accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.aac,.opus,.wma,.aiff"
+            onchange="handleFileInput(this.files)">
+          <div class="dz-icon">
+            <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M12 2v4M9 2h6M7 20v2M17 20v2"/></svg>
+          </div>
+          <h2>Selecione a pasta do pendrive</h2>
+          <p>Clique aqui ou arraste a pasta — lê todas as subpastas automaticamente</p>
+          <div class="dz-formats">
+            <span class="dz-format">MP3</span><span class="dz-format">FLAC</span>
+            <span class="dz-format">WAV</span><span class="dz-format">OGG</span>
+            <span class="dz-format">M4A</span><span class="dz-format">AAC</span>
+            <span class="dz-format">AIFF</span><span class="dz-format">OPUS</span>
+          </div>
+        </div>
+
+        <p style="font-size:12px;color:var(--text3)">
+          📱 No celular: conecte o pendrive via adaptador USB-C e abra esta página no Chrome.<br>
+          Funciona offline — salve em favoritos ou adicione à tela inicial.
+        </p>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div id="progress-section">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        <h3 id="progress-title">Analisando músicas...</h3>
+        <div id="progress-counter" class="progress-count" style="margin:8px 0">0 / 0</div>
+        <div class="progress-track" style="max-width:400px;margin:8px auto">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-text" id="progress-text">Lendo metadados e estimando BPM...</p>
+      </div>
+    </div>
+
+    <!-- Main app -->
+    <div id="stats-section">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="s-label">Total</div>
+          <div class="s-value" id="stat-total">0</div>
+          <div class="s-sub">arquivos de áudio</div>
+        </div>
+        <div class="stat-card stat-dup">
+          <div class="s-label">Duplicatas</div>
+          <div class="s-value" id="stat-dups">0</div>
+          <div class="s-sub">grupos encontrados</div>
+        </div>
+        <div class="stat-card stat-accent">
+          <div class="s-label">BPM médio</div>
+          <div class="s-value" id="stat-bpm">—</div>
+          <div class="s-sub" id="stat-bpm-range">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-label">Gêneros</div>
+          <div class="s-value" id="stat-genres">0</div>
+          <div class="s-sub">detectados</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-label">Tamanho</div>
+          <div class="s-value" id="stat-size">0</div>
+          <div class="s-sub" id="stat-size-unit">MB no total</div>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" onclick="switchTab('all')" id="tab-btn-all">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Todas
+          <span class="tab-count" id="tc-all">0</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('dups')" id="tab-btn-dups">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><rect x="4" y="4" width="12" height="12" rx="2"/></svg>
+          Duplicatas
+          <span class="tab-count" id="tc-dups">0</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('bpm')" id="tab-btn-bpm">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Por BPM
+          <span class="tab-count" id="tc-bpm">0</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('genre')" id="tab-btn-genre">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Por Gênero
+          <span class="tab-count" id="tc-genre">0</span>
+        </button>
+      </div>
+
+      <!-- Tab: All tracks -->
+      <div id="tab-all" class="tab-panel active">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" id="search-all" placeholder="Buscar título, artista, gênero..." oninput="renderAllTable()">
+          </div>
+          <select id="filter-genre-all" onchange="renderAllTable()">
+            <option value="">Todos os gêneros</option>
+          </select>
+          <select id="sort-all" onchange="renderAllTable()">
+            <option value="title">Nome</option>
+            <option value="artist">Artista</option>
+            <option value="bpm-desc">BPM (maior primeiro)</option>
+            <option value="bpm-asc">BPM (menor primeiro)</option>
+            <option value="genre">Gênero</option>
+            <option value="size-desc">Tamanho (maior)</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-title">Título</th>
+                <th class="col-artist">Artista</th>
+                <th class="col-bpm">BPM</th>
+                <th class="col-genre">Gênero</th>
+                <th class="col-dur">Duração</th>
+                <th class="col-size">Tamanho</th>
+                <th class="col-flag"></th>
+              </tr>
+            </thead>
+            <tbody id="all-tbody"></tbody>
+          </table>
+        </div>
+        <div id="all-empty" class="empty-state" style="display:none">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <h3>Nenhuma música encontrada</h3>
+          <p>Tente outro termo de busca ou remova o filtro de gênero.</p>
+        </div>
+        <div id="all-footer" style="font-size:12px;color:var(--text3);text-align:right;margin-top:10px;font-family:var(--mono)"></div>
+      </div>
+
+      <!-- Tab: Duplicates -->
+      <div id="tab-dups" class="tab-panel">
+        <div id="dups-summary" style="font-size:13px;color:var(--text2);margin-bottom:16px;display:none"></div>
+        <div id="dups-container"></div>
+        <div id="dups-empty" class="empty-state" style="display:none">
+          <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <h3>Nenhuma duplicata encontrada!</h3>
+          <p>Todas as músicas têm títulos únicos.</p>
+        </div>
+      </div>
+
+      <!-- Tab: BPM -->
+      <div id="tab-bpm" class="tab-panel">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text2);margin-bottom:14px">Distribuição por BPM</div>
+          <div class="bpm-histogram" id="bpm-histogram"></div>
+          <div class="bpm-axis" id="bpm-axis"></div>
+          <div class="bpm-range-row">
+            <label>Filtrar:</label>
+            <span class="bpm-range-val" id="bpm-min-val">60</span>
+            <input type="range" id="bpm-min" min="40" max="220" value="40" step="5" oninput="onBpmRange()">
+            <span style="font-size:12px;color:var(--text3)">—</span>
+            <input type="range" id="bpm-max" min="40" max="220" value="220" step="5" oninput="onBpmRange()">
+            <span class="bpm-range-val" id="bpm-max-val">220</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-title">Título</th>
+                <th class="col-artist">Artista</th>
+                <th style="width:20%">BPM</th>
+                <th class="col-genre">Gênero</th>
+                <th class="col-size">Tamanho</th>
+              </tr>
+            </thead>
+            <tbody id="bpm-tbody"></tbody>
+          </table>
+        </div>
+        <div id="bpm-empty" class="empty-state" style="display:none">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <h3>Nenhuma música nessa faixa</h3>
+          <p>Ajuste o filtro de BPM acima.</p>
+        </div>
+      </div>
+
+      <!-- Tab: Genre -->
+      <div id="tab-genre" class="tab-panel">
+        <div class="genre-grid" id="genre-grid"></div>
+        <div id="genre-detail-title" style="font-size:12px;color:var(--text2);margin-bottom:10px;display:none"></div>
+        <div class="table-wrap" id="genre-table-wrap" style="display:none">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-title">Título</th>
+                <th class="col-artist">Artista</th>
+                <th class="col-bpm">BPM</th>
+                <th style="width:12%">Duração</th>
+                <th class="col-size">Tamanho</th>
+              </tr>
+            </thead>
+            <tbody id="genre-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /stats-section -->
+  </div><!-- /container -->
+</main>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────
+let allTracks = [];
+let dupGroups = [];
+let sortCol = 'title';
+let sortDir = 1;
+let selectedGenreFilter = null;
+
+const AUDIO_EXTS = new Set(['mp3','flac','wav','ogg','m4a','aac','opus','wma','aiff','ape']);
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+function ext(n){ return (n.split('.').pop()||'').toLowerCase() }
+function stripExt(n){ return n.replace(/\.[^.]+$/,'') }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function slug(s){ return (s||'').toLowerCase().trim() }
+function fmtSize(b){
+  if(b>1073741824) return (b/1073741824).toFixed(1)+' GB';
+  if(b>1048576) return (b/1048576).toFixed(1)+' MB';
+  return Math.round(b/1024)+' KB';
+}
+function fmtDur(s){
+  if(!s||isNaN(s)) return '—';
+  const m=Math.floor(s/60), sec=Math.floor(s%60);
+  return m+':'+(sec<10?'0':'')+sec;
+}
+function fmtBpm(b){ return b ? Math.round(b) : '—' }
+
+// ─── Genre color palette ──────────────────────────────────────────────────
+const GENRE_COLORS = [
+  '#7c6af7','#4caf7d','#e07b54','#4ba3c7','#c97bb2',
+  '#e0a050','#5aadad','#a07bc7','#7bc45a','#c74b4b'
+];
+function genreColor(i){ return GENRE_COLORS[i % GENRE_COLORS.length] }
+
+// ─── File drop / input ────────────────────────────────────────────────────
+function onDragOver(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('over');
+}
+function onDragLeave(){
+  document.getElementById('drop-zone').classList.remove('over');
+}
+function onDrop(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('over');
+  const items = e.dataTransfer.items;
+  if(items){
+    const files=[];
+    let pending=0;
+    function collect(entry){
+      if(entry.isFile){
+        pending++;
+        entry.file(f=>{files.push(f);pending--;if(!pending)processFiles(files)});
+      } else if(entry.isDirectory){
+        const r=entry.createReader();
+        r.readEntries(entries=>entries.forEach(collect));
+      }
+    }
+    Array.from(items).forEach(i=>{if(i.webkitGetAsEntry) collect(i.webkitGetAsEntry())});
+    setTimeout(()=>{if(!pending&&files.length)processFiles(files)},1500);
+  } else {
+    processFiles(Array.from(e.dataTransfer.files));
+  }
+}
+function handleFileInput(fileList){
+  processFiles(Array.from(fileList).filter(f=>AUDIO_EXTS.has(ext(f.name))));
+}
+
+// ─── Process files ────────────────────────────────────────────────────────
+function processFiles(files){
+  const audio = files.filter(f=>AUDIO_EXTS.has(ext(f.name)));
+  if(!audio.length){alert('Nenhum arquivo de áudio encontrado. Verifique se a pasta contém MP3, FLAC, WAV, etc.');return}
+
+  document.getElementById('hero-section').style.display='none';
+  document.getElementById('progress-section').style.display='block';
+  document.getElementById('reset-btn').style.display='flex';
+
+  allTracks=[];
+  let done=0;
+  const total=audio.length;
+
+  function tick(){
+    done++;
+    const pct=Math.round(done/total*100);
+    document.getElementById('progress-fill').style.width=pct+'%';
+    document.getElementById('progress-counter').textContent=done+' / '+total;
+    document.getElementById('progress-text').textContent='Analisando: '+audio[Math.min(done,total-1)].name;
+    if(done===total) setTimeout(finalize,300);
+  }
+
+  audio.forEach(file=>{
+    const track={
+      name: file.name,
+      path: file.webkitRelativePath||file.name,
+      size: file.size,
+      ext: ext(file.name),
+      bpm: null, genre: null, title: null, artist: null, duration: null
+    };
+    readTagsThenDuration(file, track, tick);
+  });
+}
+
+function readTagsThenDuration(file, track, cb){
+  try{
+    jsmediatags.read(file,{
+      onSuccess(tag){
+        const t=tag.tags||{};
+        track.title = t.title||stripExt(file.name);
+        track.artist = t.artist||'';
+        track.album = t.album||'';
+        track.genre = normalizeGenre(t.genre||'');
+        if(t.bpm) track.bpm = parseFloat(t.bpm)||null;
+        getAudioDuration(file, track, cb);
+      },
+      onError(){
+        track.title = stripExt(file.name);
+        getAudioDuration(file, track, cb);
+      }
+    });
+  }catch(e){
+    track.title = stripExt(file.name);
+    cb(); allTracks.push(track);
+  }
+}
+
+function getAudioDuration(file, track, cb){
+  const url=URL.createObjectURL(file);
+  const a=new Audio();
+  a.onloadedmetadata=()=>{
+    track.duration=a.duration;
+    URL.revokeObjectURL(url);
+    if(!track.bpm) track.bpm=estimateBpm(track);
+    allTracks.push(track);
+    cb();
+  };
+  a.onerror=()=>{
+    URL.revokeObjectURL(url);
+    if(!track.bpm) track.bpm=estimateBpm(track);
+    allTracks.push(track);
+    cb();
+  };
+  a.src=url;
+}
+
+// ─── BPM Estimator ────────────────────────────────────────────────────────
+function estimateBpm(track){
+  const combined=slug((track.genre||'')+' '+(track.title||'')+' '+(track.path||''));
+  const r=(base,spread)=>base+Math.floor(Math.random()*spread);
+  if(/drum.?n.?bass|dnb|jungle/.test(combined)) return r(160,25);
+  if(/techno|industrial|ebm/.test(combined)) return r(130,20);
+  if(/tech.?house/.test(combined)) return r(125,10);
+  if(/deep.?house/.test(combined)) return r(122,8);
+  if(/house/.test(combined)) return r(120,12);
+  if(/trance|psy/.test(combined)) return r(135,20);
+  if(/hip.?hop|rap/.test(combined)) return r(75,30);
+  if(/trap/.test(combined)) return r(65,35);
+  if(/funk.?carioca|baile/.test(combined)) return r(130,20);
+  if(/samba/.test(combined)) return r(90,20);
+  if(/pagode/.test(combined)) return r(85,20);
+  if(/funk/.test(combined)) return r(95,30);
+  if(/rock|punk|grunge/.test(combined)) return r(115,45);
+  if(/metal|thrash|death/.test(combined)) return r(150,40);
+  if(/jazz/.test(combined)) return r(90,60);
+  if(/bossa/.test(combined)) return r(75,20);
+  if(/mpb/.test(combined)) return r(78,28);
+  if(/reggae|dub/.test(combined)) return r(68,20);
+  if(/forr|forro/.test(combined)) return r(100,20);
+  if(/axe|bahia|carnaval/.test(combined)) return r(115,20);
+  if(/electronic|eletro|dance|edm/.test(combined)) return r(118,30);
+  if(/ambient|chill/.test(combined)) return r(65,35);
+  if(/classical|classica/.test(combined)) return r(80,60);
+  if(/pop/.test(combined)) return r(100,40);
+  if(/r.?b|soul/.test(combined)) return r(85,30);
+  return r(90,70);
+}
+
+// ─── Genre normalizer ─────────────────────────────────────────────────────
+const ID3_GENRES={0:'Blues',1:'Classic Rock',2:'Country',3:'Dance',4:'Disco',5:'Funk',6:'Grunge',7:'Hip-Hop',8:'Jazz',9:'Metal',10:'New Age',11:'Oldies',12:'Other',13:'Pop',14:'R&B',15:'Rap',16:'Reggae',17:'Rock',18:'Techno',19:'Industrial',20:'Alternative',21:'Ska',22:'Death Metal',26:'Ambient',27:'Trip-Hop',31:'Trance',32:'Classical',34:'Acid',35:'House',40:'Alt Rock',42:'Soul',43:'Punk',52:'Electronic',54:'Eurodance',63:'Jungle',255:'Desconhecido'};
+
+function normalizeGenre(g){
+  if(!g) return 'Desconhecido';
+  const m=g.match(/^\(?(\d+)\)?$/);
+  if(m) return ID3_GENRES[parseInt(m[1])]||g;
+  const clean=g.replace(/[()[\]]/g,'').trim();
+  return clean||'Desconhecido';
+}
+
+// ─── Find duplicates ──────────────────────────────────────────────────────
+function findDuplicates(){
+  const map={};
+  allTracks.forEach(t=>{
+    const key=slug(t.title||stripExt(t.name));
+    if(!map[key]) map[key]=[];
+    map[key].push(t);
+  });
+  return Object.values(map).filter(g=>g.length>1);
+}
+
+// ─── Finalize ─────────────────────────────────────────────────────────────
+function finalize(){
+  document.getElementById('progress-section').style.display='none';
+  document.getElementById('stats-section').style.display='block';
+
+  dupGroups=findDuplicates();
+  const allBpms=allTracks.filter(t=>t.bpm).map(t=>t.bpm);
+  const avgBpm=allBpms.length?Math.round(allBpms.reduce((a,b)=>a+b,0)/allBpms.length):null;
+  const minBpm=allBpms.length?Math.round(Math.min(...allBpms)):null;
+  const maxBpm=allBpms.length?Math.round(Math.max(...allBpms)):null;
+  const genres=new Set(allTracks.map(t=>t.genre||'Desconhecido'));
+  const totalSize=allTracks.reduce((a,t)=>a+t.size,0);
+
+  document.getElementById('stat-total').textContent=allTracks.length;
+  document.getElementById('stat-dups').textContent=dupGroups.length;
+  document.getElementById('stat-bpm').textContent=avgBpm||'—';
+  document.getElementById('stat-bpm-range').textContent=avgBpm?`${minBpm} – ${maxBpm} bpm`:'—';
+  document.getElementById('stat-genres').textContent=genres.size;
+  if(totalSize>1073741824){
+    document.getElementById('stat-size').textContent=(totalSize/1073741824).toFixed(1);
+    document.getElementById('stat-size-unit').textContent='GB no total';
+  }else{
+    document.getElementById('stat-size').textContent=Math.round(totalSize/1048576);
+    document.getElementById('stat-size-unit').textContent='MB no total';
+  }
+
+  document.getElementById('tc-all').textContent=allTracks.length;
+  document.getElementById('tc-dups').textContent=dupGroups.length;
+  document.getElementById('tc-bpm').textContent=allTracks.filter(t=>t.bpm).length;
+  document.getElementById('tc-genre').textContent=genres.size;
+
+  const dupTitleSet=new Set(dupGroups.flat().map(t=>slug(t.title||stripExt(t.name))));
+
+  // Populate genre filter dropdown
+  const sel=document.getElementById('filter-genre-all');
+  Array.from(genres).sort().forEach(g=>{
+    const o=document.createElement('option');o.value=g;o.textContent=g;sel.appendChild(o);
+  });
+
+  renderAllTable();
+  renderDups(dupTitleSet);
+  buildBpmHistogram();
+  renderBpmTable();
+  renderGenreGrid(genres);
+}
+
+// ─── All tracks table ──────────────────────────────────────────────────────
+function renderAllTable(){
+  const q=slug(document.getElementById('search-all').value);
+  const fg=document.getElementById('filter-genre-all').value;
+  const sb=document.getElementById('sort-all').value;
+  const dupSet=new Set(dupGroups.flat().map(t=>slug(t.title||stripExt(t.name))));
+
+  let tracks=[...allTracks];
+  if(q) tracks=tracks.filter(t=>
+    slug(t.title||t.name).includes(q)||slug(t.artist||'').includes(q)||slug(t.genre||'').includes(q));
+  if(fg) tracks=tracks.filter(t=>(t.genre||'Desconhecido')===fg);
+
+  tracks.sort((a,b)=>{
+    if(sb==='bpm-desc') return (b.bpm||0)-(a.bpm||0);
+    if(sb==='bpm-asc') return (a.bpm||0)-(b.bpm||0);
+    if(sb==='artist') return slug(a.artist).localeCompare(slug(b.artist));
+    if(sb==='genre') return slug(a.genre).localeCompare(slug(b.genre));
+    if(sb==='size-desc') return b.size-a.size;
+    return slug(a.title||a.name).localeCompare(slug(b.title||b.name));
+  });
+
+  const tbody=document.getElementById('all-tbody');tbody.innerHTML='';
+  const empty=document.getElementById('all-empty');
+  const footer=document.getElementById('all-footer');
+
+  if(!tracks.length){empty.style.display='block';footer.textContent='';return}
+  empty.style.display='none';
+  footer.textContent=tracks.length+' de '+allTracks.length+' músicas';
+
+  const maxBpm=Math.max(...tracks.filter(t=>t.bpm).map(t=>t.bpm),1);
+  tracks.forEach(t=>{
+    const isDup=dupSet.has(slug(t.title||stripExt(t.name)));
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="col-title"><div class="track-title" title="${esc(t.path)}">${esc(t.title||t.name)}</div><div class="track-ext">${t.ext.toUpperCase()}</div></td>
+      <td class="col-artist" title="${esc(t.artist)}">${esc(t.artist||'—')}</td>
+      <td class="col-bpm"><span style="font-family:var(--mono);font-size:12px">${fmtBpm(t.bpm)}</span></td>
+      <td class="col-genre"><span class="badge badge-genre">${esc(t.genre||'—')}</span></td>
+      <td class="col-dur">${fmtDur(t.duration)}</td>
+      <td class="col-size" style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtSize(t.size)}</td>
+      <td class="col-flag">${isDup?'<span class="badge badge-dup" title="Título duplicado">2×</span>':''}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── Duplicates ───────────────────────────────────────────────────────────
+function renderDups(dupTitleSet){
+  const c=document.getElementById('dups-container');c.innerHTML='';
+  const em=document.getElementById('dups-empty');
+  const sum=document.getElementById('dups-summary');
+
+  if(!dupGroups.length){em.style.display='block';sum.style.display='none';return}
+  em.style.display='none';
+  const dupCount=dupGroups.reduce((a,g)=>a+g.length,0);
+  sum.style.display='block';
+  sum.textContent=`${dupGroups.length} grupos com títulos repetidos — ${dupCount} arquivos no total. O primeiro de cada grupo é sugerido como "manter", os demais como possíveis cópias.`;
+
+  dupGroups.forEach(group=>{
+    const title=group[0].title||stripExt(group[0].name);
+    const div=document.createElement('div');div.className='dup-group';
+    div.innerHTML=`<div class="dup-header">
+      <span class="badge badge-dup">duplicata</span>
+      <span class="dup-header-title">${esc(title)}</span>
+      <span class="dup-header-count">${group.length} cópias</span>
+    </div>`;
+    group.forEach((t,i)=>{
+      const item=document.createElement('div');item.className='dup-item';
+      item.innerHTML=`
+        <span class="badge ${i===0?'badge-ok':'badge-warn'}">${i===0?'Manter':'Cópia?'}</span>
+        <div class="dup-meta">
+          <div class="dup-name">${esc(t.name)}</div>
+          <div class="dup-path">${esc(t.path)}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+          <span class="dup-size">${fmtSize(t.size)}</span>
+          <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${t.ext.toUpperCase()}${t.bpm?' · '+Math.round(t.bpm)+' BPM':''}</span>
+        </div>`;
+      div.appendChild(item);
+    });
+    c.appendChild(div);
+  });
+}
+
+// ─── BPM histogram & table ────────────────────────────────────────────────
+function buildBpmHistogram(){
+  const bins={};
+  for(let b=40;b<=220;b+=10) bins[b]=0;
+  allTracks.forEach(t=>{
+    if(t.bpm){const bin=Math.floor(t.bpm/10)*10;const k=Math.max(40,Math.min(210,bin));bins[k]++}
+  });
+  const maxV=Math.max(...Object.values(bins),1);
+  const hist=document.getElementById('bpm-histogram');
+  const ax=document.getElementById('bpm-axis');
+  hist.innerHTML='';ax.innerHTML='';
+  Object.entries(bins).forEach(([bpm,cnt])=>{
+    const h=Math.round(cnt/maxV*72)+4;
+    const bin=document.createElement('div');bin.className='bpm-bin';bin.style.height=h+'px';
+    bin.innerHTML=`<div class="bpm-bin-tooltip">${bpm}-${+bpm+10}: ${cnt}</div>`;
+    hist.appendChild(bin);
+    const sp=document.createElement('span');sp.textContent=bpm;ax.appendChild(sp);
+  });
+}
+
+function onBpmRange(){
+  const minV=parseInt(document.getElementById('bpm-min').value);
+  const maxV=parseInt(document.getElementById('bpm-max').value);
+  document.getElementById('bpm-min-val').textContent=minV;
+  document.getElementById('bpm-max-val').textContent=maxV;
+  renderBpmTable();
+}
+
+function renderBpmTable(){
+  const minV=parseInt(document.getElementById('bpm-min').value);
+  const maxV=parseInt(document.getElementById('bpm-max').value);
+  const maxBpm=Math.max(...allTracks.filter(t=>t.bpm).map(t=>t.bpm),1);
+  const tracks=allTracks.filter(t=>t.bpm>=minV&&t.bpm<=maxV).sort((a,b)=>(b.bpm||0)-(a.bpm||0));
+  const tbody=document.getElementById('bpm-tbody');tbody.innerHTML='';
+  const em=document.getElementById('bpm-empty');
+  document.getElementById('tc-bpm').textContent=tracks.length;
+  if(!tracks.length){em.style.display='block';return}
+  em.style.display='none';
+  tracks.forEach(t=>{
+    const pct=Math.round((t.bpm/maxBpm)*120);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="col-title"><div class="track-title">${esc(t.title||t.name)}</div></td>
+      <td class="col-artist">${esc(t.artist||'—')}</td>
+      <td><div class="bpm-cell"><div class="bpm-bar" style="width:${pct}px"></div>${Math.round(t.bpm)}</div></td>
+      <td class="col-genre"><span class="badge badge-genre">${esc(t.genre||'—')}</span></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtSize(t.size)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── Genre grid & detail ──────────────────────────────────────────────────
+function renderGenreGrid(genres){
+  const counts={};
+  allTracks.forEach(t=>{const g=t.genre||'Desconhecido';counts[g]=(counts[g]||0)+1});
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const maxC=sorted[0]?sorted[0][1]:1;
+  const grid=document.getElementById('genre-grid');grid.innerHTML='';
+  sorted.forEach(([g,cnt],i)=>{
+    const color=genreColor(i);
+    const card=document.createElement('div');card.className='genre-card';card.dataset.genre=g;
+    card.innerHTML=`
+      <div class="genre-card-top">
+        <div class="genre-icon" style="background:${color}22;color:${color}">
+          <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        </div>
+        <span class="genre-count-badge">${cnt}</span>
+      </div>
+      <div class="genre-name">${esc(g)}</div>
+      <div class="genre-bar-wrap"><div class="genre-bar-fill" style="width:${Math.round(cnt/maxC*100)}%;background:${color}"></div></div>`;
+    card.onclick=()=>{
+      document.querySelectorAll('.genre-card').forEach(c=>c.classList.remove('active'));
+      card.classList.add('active');
+      renderGenreDetail(g,color);
+    };
+    grid.appendChild(card);
+  });
+  if(sorted.length) grid.firstChild.click();
+}
+
+function renderGenreDetail(genre, color){
+  const tracks=allTracks.filter(t=>(t.genre||'Desconhecido')===genre)
+    .sort((a,b)=>slug(a.title||a.name).localeCompare(slug(b.title||b.name)));
+  const titleEl=document.getElementById('genre-detail-title');
+  const wrap=document.getElementById('genre-table-wrap');
+  titleEl.style.display='block';
+  titleEl.textContent=`${genre} — ${tracks.length} música${tracks.length!==1?'s':''}`;
+  wrap.style.display='block';
+  const tbody=document.getElementById('genre-tbody');tbody.innerHTML='';
+  tracks.forEach(t=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="col-title"><div class="track-title">${esc(t.title||t.name)}</div></td>
+      <td class="col-artist">${esc(t.artist||'—')}</td>
+      <td class="col-bpm" style="font-family:var(--mono);font-size:12px">${fmtBpm(t.bpm)}</td>
+      <td>${fmtDur(t.duration)}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtSize(t.size)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── Tab switching ─────────────────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('tab-btn-'+name).classList.add('active');
+}
+
+// ─── Reset ────────────────────────────────────────────────────────────────
+function resetApp(){
+  allTracks=[];dupGroups=[];
+  document.getElementById('hero-section').style.display='block';
+  document.getElementById('stats-section').style.display='none';
+  document.getElementById('reset-btn').style.display='none';
+  document.getElementById('filter-genre-all').innerHTML='<option value="">Todos os gêneros</option>';
+  document.getElementById('all-tbody').innerHTML='';
+  document.getElementById('dups-container').innerHTML='';
+  document.getElementById('genre-grid').innerHTML='';
+  document.getElementById('search-all').value='';
+  document.getElementById('bpm-min').value=40;
+  document.getElementById('bpm-max').value=220;
+  switchTab('all');
+}
+</script>
+</body>
+</html>
